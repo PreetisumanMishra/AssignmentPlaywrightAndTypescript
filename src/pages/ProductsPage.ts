@@ -37,7 +37,17 @@ export class ProductsPage extends BasePage {
       const productTitle = await product.locator('b').textContent();
       if (productTitle?.trim() === productName) {
         await product.locator('button:has-text("Add To Cart")').click();
-        // Wait for the product to be added
+        
+        // Wait for toast notification to appear and disappear
+        try {
+          const toast = this.page.locator('#toast-container');
+          await toast.waitFor({ state: 'visible', timeout: 5000 });
+          await toast.waitFor({ state: 'hidden', timeout: 5000 });
+        } catch (error) {
+          // If toast doesn't appear, just wait a bit
+          await this.page.waitForTimeout(2000);
+        }
+        
         await this.page.waitForLoadState('networkidle');
         break;
       }
@@ -48,7 +58,9 @@ export class ProductsPage extends BasePage {
    * Navigate to cart
    */
   async goToCart(): Promise<void> {
+    await this.cartButton.waitFor({ state: 'visible', timeout: 10000 });
     await this.clickElement(this.cartButton);
+    await this.page.waitForURL(/.*cart/, { timeout: 15000 });
     await this.waitForPageLoad();
   }
 

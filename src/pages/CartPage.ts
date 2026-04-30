@@ -38,6 +38,9 @@ export class CartPage extends BasePage {
    * Proceed to checkout
    */
   async proceedToCheckout(): Promise<void> {
+    // Wait for checkout button to be visible and enabled
+    await this.checkoutButton.waitFor({ state: 'visible', timeout: 15000 });
+    await this.page.waitForTimeout(1000); // Small wait for page stability
     await this.clickElement(this.checkoutButton);
     await this.waitForPageLoad();
   }

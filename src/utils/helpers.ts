@@ -16,6 +16,26 @@ export class Utils {
   }
 
   /**
+   * Get test credentials with environment variable support
+   * Priority: Environment variables > testData.json
+   */
+  static getTestCredentials(): { email: string; password: string } {
+    const email = process.env.TEST_USER_EMAIL || process.env.TEST_EMAIL;
+    const password = process.env.TEST_USER_PASSWORD || process.env.TEST_PASSWORD;
+
+    if (email && password) {
+      return { email, password };
+    }
+
+    // Fallback to testData.json
+    const testData = Utils.readJsonFile<any>('./src/data/testData.json');
+    return {
+      email: testData.validUser.email,
+      password: testData.validUser.password
+    };
+  }
+
+  /**
    * Generate random email
    */
   static generateRandomEmail(): string {

@@ -38,6 +38,8 @@ jobs:
       run: npx playwright test --project=${{ matrix.browser }}
       env:
         CI: true
+        TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+        TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
     
     - name: Upload test results
       uses: actions/upload-artifact@v4

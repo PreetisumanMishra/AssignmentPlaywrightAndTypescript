@@ -15,7 +15,8 @@ export class ApiHelper {
     this.apiContext = await request.newContext({
       baseURL: Constants.API_BASE_URL,
       extraHTTPHeaders: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
       }
     });
   }

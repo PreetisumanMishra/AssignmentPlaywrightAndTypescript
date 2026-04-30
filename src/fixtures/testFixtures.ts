@@ -50,6 +50,12 @@ export const test = base.extend<TestFixtures>({
 
   testData: async ({}, use) => {
     const data = Utils.readJsonFile<TestData>('./src/data/testData.json');
+    
+    // Override with environment variables if available
+    const credentials = Utils.getTestCredentials();
+    data.validUser.email = credentials.email;
+    data.validUser.password = credentials.password;
+    
     await use(data);
   },
 });

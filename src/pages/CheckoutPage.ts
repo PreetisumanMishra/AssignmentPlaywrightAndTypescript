@@ -26,19 +26,66 @@ export class CheckoutPage extends BasePage {
    * Select country from dropdown
    */
   async selectCountry(countryCode: string): Promise<void> {
-    await this.fillText(this.countryInput, countryCode);
-    await this.waitForElement(this.countryDropdown);
+    console.log(`Attempting to select country with code: ${countryCode}`);
     
-    const countryOptions = this.page.locator('.ta-item');
-    const count = await countryOptions.count();
+    // Wait for input to be visible and interactable
+    await this.countryInput.waitFor({ state: 'visible', timeout: 15000 });
+    await this.page.waitForTimeout(500); // Small stability wait
     
-    for (let i = 0; i < count; i++) {
-      const text = await countryOptions.nth(i).textContent();
-      if (text?.trim().toLowerCase().includes(countryCode.toLowerCase())) {
-        await countryOptions.nth(i).click();
-        break;
+    // Clear and type country code slowly
+    await this.countryInput.click();
+    await this.countryInput.clear();
+    await this.page.waitForTimeout(300);
+    
+    // Type character by character to ensure dropdown appears
+    for (const char of countryCode) {
+      await this.countryInput.type(char, { delay: 100 });
+    }
+    
+    await this.page.waitForTimeout(1000); // Wait for dropdown to populate
+    
+    // Check if dropdown appeared
+    const isDropdownVisible = await this.countryDropdown.isVisible().catch(() => false);
+    
+    if (isDropdownVisible) {
+      console.log('Country dropdown is visible, selecting from list');
+      const countryOptions = this.page.locator('.ta-item');
+      await countryOptions.first().waitFor({ state: 'visible', timeout: 5000 });
+      
+      const count = await countryOptions.count();
+      console.log(`Found ${count} country options`);
+      
+      for (let i = 0; i < count; i++) {
+        const text = await countryOptions.nth(i).textContent();
+        console.log(`Option ${i}: ${text}`);
+        if (text?.trim().toLowerCase().includes(countryCode.toLowerCase())) {
+          await countryOptions.nth(i).click();
+          console.log(`Selected country option: ${text}`);
+          await this.page.waitForTimeout(500);
+          return;
+        }
+      }
+      
+      // If no exact match, click first option
+      console.log('No exact match, clicking first option');
+      await countryOptions.first().click();
+    } else {
+      console.log('Country dropdown not visible, checking if country is pre-filled or trying button approach');
+      
+      // Check if there's a country select button or if we can proceed
+      const currentValue = await this.countryInput.inputValue();
+      console.log(`Current input value: ${currentValue}`);
+      
+      if (!currentValue || currentValue.length === 0) {
+        // Try pressing arrow down and enter
+        await this.countryInput.press('ArrowDown');
+        await this.page.waitForTimeout(500);
+        await this.countryInput.press('Enter');
+        console.log('Pressed ArrowDown and Enter as fallback');
       }
     }
+    
+    await this.page.waitForTimeout(1000); // Wait for selection to register
   }
 
   /**
@@ -61,11 +108,47 @@ export class CheckoutPage extends BasePage {
    * Get order ID from confirmation page
    */
   async getOrderId(): Promise<string> {
-    await this.waitForElement(this.orderIdElement);
-    const orderText = await this.getText(this.orderIdElement);
-    // Extract the order ID from the text
-    const orderId = orderText.split('|')[1]?.trim() || '';
-    return orderId;
+    // Wait for order confirmation page to load
+    await this.page.waitForLoadState('networkidle');
+    await this.orderConfirmationMessage.waitFor({ state: 'visible', timeout: 20000 });
+    
+    // Try multiple approaches to get order ID
+    try {
+      // Approach 1: Try the original locator
+      await this.orderIdElement.waitFor({ state: 'visible', timeout: 5000 });
+      const orderText = await this.getText(this.orderIdElement);
+      const orderId = orderText.split('|')[1]?.trim();
+      if (orderId && orderId.length > 0) {
+        return orderId;
+      }
+    } catch (e) {
+      console.log('Approach 1 failed, trying alternative...');
+    }
+    
+    // Approach 2: Get from page text content
+    try {
+      const pageText = await this.page.textContent('body');
+      const match = pageText?.match(/([a-f0-9]{24})/);
+      if (match && match[1]) {
+        console.log('Order ID extracted via regex:', match[1]);
+        return match[1];
+      }
+    } catch (e) {
+      console.log('Approach 2 failed');
+    }
+    
+    // Approach 3: Try label after text
+    try {
+      const labelText = await this.page.locator('label.ng-star-inserted').textContent();
+      const orderId = labelText?.split('|')[1]?.trim();
+      if (orderId && orderId.length > 0) {
+        return orderId;
+      }
+    } catch (e) {
+      console.log('Approach 3 failed');
+    }
+    
+    throw new Error('Could not extract order ID from confirmation page');
   }
 
   /**

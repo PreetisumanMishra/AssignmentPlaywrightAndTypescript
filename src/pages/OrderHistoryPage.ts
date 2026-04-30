@@ -55,13 +55,31 @@ export class OrderHistoryPage extends BasePage {
     for (const row of rows) {
       const rowOrderId = await row.locator('th').textContent();
       if (rowOrderId?.trim() === orderId) {
-        const productName = await row.locator('td:nth-child(2)').textContent();
+        // Try multiple approaches to get product name
+        let productName = '';
+        
+        try {
+          // Approach 1: td:nth-child(2)
+          productName = await row.locator('td:nth-child(2)').textContent() || '';
+        } catch (e) {
+          // Try alternative selectors
+        }
+        
+        if (!productName || productName.trim().length === 0) {
+          try {
+            // Approach 2: First td element
+            productName = await row.locator('td').first().textContent() || '';
+          } catch (e) {
+            console.log('Could not extract product name from order history');
+          }
+        }
+        
         const price = await row.locator('td:nth-child(3)').textContent();
         const status = await row.locator('td:nth-child(4)').textContent();
         
         return {
           orderId: rowOrderId?.trim(),
-          productName: productName?.trim(),
+          productName: productName?.trim() || '',
           price: price?.trim(),
           status: status?.trim()
         };

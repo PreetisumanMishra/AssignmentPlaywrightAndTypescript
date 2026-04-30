@@ -1,4 +1,8 @@
 import { chromium, FullConfig } from '@playwright/test';
+import * as dotenv from 'dotenv';
+
+// Load environment variables from .env file
+dotenv.config();
 
 /**
  * Global setup - runs once before all tests
